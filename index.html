@@ -1,0 +1,101 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PULSE board two</title></head><body>
+<meta name="claude:search" content="A live intraday trading board showing seven tiles for MES, MNQ, NVDA, ANT, CRWV, GOOGL and RBRK futures and stocks. Each tile has the price, an up or down arrow, a coloured call badge (long, short or wait), gamma, vanna and charm badges, and a small chart with the day's range, trigger, target and stop lines. It updates about every minute during US market hours, like a trading desk monitor or scalping dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;700&family=Geist+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d0f12;--card:#15181d;--line:#262b33;--ink:#f4f5f7;--dim:#9aa1ab;--g:#4cd97b;--r:#ff5f5f;--y:#ffd24c;--o:#ff9f43;--b:#8fb3ff}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 Geist,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:20px 28px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+h1{font:700 30px/1.05 Geist,system-ui,sans-serif;margin:0}
+#stamp{font:600 14px 'Geist Mono',ui-monospace,monospace;color:var(--dim)}
+#stamp.stale{color:var(--r)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 12px 8px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sym{font:700 18px Geist,sans-serif}
+.px{font:700 18px 'Geist Mono',monospace}
+.ar{font-size:16px}
+.pill{font:700 12px 'Geist Mono',monospace;color:#000;border-radius:6px;padding:3px 7px}
+.gk{margin-left:auto;display:flex;gap:4px}
+svg{display:block;width:100%;height:170px;margin-top:8px}
+svg text{font:700 11px 'Geist Mono',monospace}
+.ft{font:600 12px 'Geist Mono',monospace;color:var(--dim);margin-top:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.key{color:var(--dim);font-size:13px;margin-top:16px;line-height:1.6}
+.key b{color:var(--ink)}
+#empty{color:var(--dim);font-size:16px;padding:40px 0}
+</style>
+<div class="band">
+<header><h1>PULSE board two</h1><span id="stamp">connecting…</span></header>
+<div id="empty">Waiting for the first update. The board fills in during US market hours (09:35–16:00 New York).</div>
+<div class="grid" id="grid"></div>
+<p class="key"><b>How to read a tile:</b> shaded band = today's range · solid line = the trigger · green dashes = TP1/TP2 · orange dash = stop · white line = price path, dot = now.<br><b>Γ−</b> negative gamma: dealers chase moves, breakouts run · <b>Γ+</b> dealers fade moves · <b>V↑</b> volatility rising (headwind) · <b>V↓</b> falling (tailwind) · <b>C+</b> dealers buying into expiry. Green helps price, red hurts it.<br>Analysis only, not advice. Levels can be overshot in negative gamma, so keep stops beyond the zone.</p>
+</div>
+<script>
+{
+const C={g:'#4cd97b',r:'#ff5f5f',y:'#ffd24c',o:'#ff9f43',grey:'#9aa1ab',ink:'#f4f5f7'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+const fmt=v=>v==null?'–':(v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:2}):v.toFixed(2));
+const actCol=a=>/SHORT/.test(a)?C.r:/LONG|HOLD/.test(a)?C.g:C.y;
+const ORDER=['ES','NQ','NVDA','ANT','CRWV','GOOGL','RBRK'];
+let last=null;
+function chart(s,w){
+  const h=170, pad=6, rw=96, cw=w-rw-pad*2;
+  const price=num(s.price), hist=(s.hist||[]).map(num).filter(v=>v!=null);
+  const rg=(s.range||[]).map(num); const lv=s.levels||{}; const a=String(s.action||'WAIT');
+  const L=[];
+  const add=(k,l,c,d)=>{const v=num(lv[k]);if(v!=null)L.push([v,l,c,d])};
+  if(/SHORT/.test(a)){add('short','SHORT',C.r,0);add('short_tp1','TP1',C.g,1);add('short_tp2','TP2',C.g,1);add('short_sl','STOP',C.o,1)}
+  else if(/LONG|HOLD/.test(a)){add('long','LONG',C.g,0);add('long_tp1','TP1',C.g,1);add('long_tp2','TP2',C.g,1);add('long_sl','STOP',C.o,1)}
+  else{add('short','SHORT<',C.r,0);add('long','LONG>',C.g,0)}
+  const vals=[...hist,...rg,...L.map(x=>x[0])];if(price!=null)vals.push(price);
+  if(!vals.length)return '';
+  let lo=Math.min(...vals),hi=Math.max(...vals);const p=Math.max((hi-lo)*0.06,0.01);lo-=p;hi+=p;
+  const Y=v=>pad+(h-pad*2)*(1-(v-lo)/(hi-lo));
+  let o='';
+  if(rg[0]!=null&&rg[1]!=null)o+=`<rect x="${pad}" y="${Y(rg[1])}" width="${cw}" height="${Math.max(1,Y(rg[0])-Y(rg[1]))}" fill="#ffffff" opacity=".07"/>`;
+  const used=[];
+  L.sort((x,y)=>y[0]-x[0]).forEach(([v,l,c,d])=>{
+    const y=Y(v);o+=`<line x1="${pad}" x2="${pad+cw}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="1.5" ${d?'stroke-dasharray="5 4"':''}/>`;
+    let ly=y+4;while(used.some(u=>Math.abs(u-ly)<13))ly+=13;used.push(ly);
+    o+=`<text x="${w-pad}" y="${ly}" fill="${c}" text-anchor="end">${esc(l)} ${esc(fmt(v))}</text>`;
+  });
+  const pts=hist.length>1?hist:[];
+  if(pts.length>1)o+=`<polyline fill="none" stroke="${C.ink}" stroke-width="2.5" points="${pts.map((v,i)=>`${pad+cw*i/(pts.length-1)},${Y(v)}`).join(' ')}"/>`;
+  if(price!=null)o+=`<circle cx="${pad+cw}" cy="${Y(price)}" r="5.5" fill="${actCol(a)}"/>`;
+  return o;
+}
+function render(d){
+  last=d;
+  const syms=d&&d.symbols||{};const keys=ORDER.filter(k=>syms[k]);
+  document.getElementById('empty').hidden=keys.length>0;
+  const grid=document.getElementById('grid');
+  grid.innerHTML=keys.map(k=>`<div class="tile" data-k="${esc(k)}"></div>`).join('');
+  grid.querySelectorAll('.tile').forEach(t=>{
+    const s=syms[t.dataset.k];const a=String(s.action||'WAIT');const h=(s.hist||[]).map(num).filter(v=>v!=null);
+    const ch=h.length>1?h[h.length-1]-h[h.length-2]:0;
+    const g=s.greeks||{};
+    const gp=[[g.gamma==='POS'?'Γ+':'Γ−',g.gamma==='POS'?C.g:C.r],[g.vanna==='TAIL'?'V↓':g.vanna==='HEAD'?'V↑':'V–',g.vanna==='TAIL'?C.g:g.vanna==='HEAD'?C.r:C.grey],[g.charm==='SELL'?'C−':'C+',g.charm==='SELL'?C.r:g.charm==='BUY'?C.g:C.grey]];
+    t.innerHTML=`<div class="top"><span class="sym">${esc(s.label||t.dataset.k)}</span><span class="px">${esc(fmt(num(s.price)))}</span><span class="ar" style="color:${ch>0?C.g:ch<0?C.r:C.y}">${ch>0?'▲':ch<0?'▼':'■'}</span><span class="pill" style="background:${actCol(a)}">${esc(a)}</span><span class="gk">${gp.map(([l,c])=>`<span class="pill" style="background:${c}">${l}</span>`).join('')}</span></div><svg></svg><div class="ft"><span>${s.iv!=null?'IV '+esc(Math.round(s.iv*100))+'%':''}</span><span>${s.note?esc(s.note):''}</span></div>`;
+    const svg=t.querySelector('svg');svg.innerHTML=chart(s,svg.clientWidth||320);
+  });
+  stamp();
+}
+function stamp(){
+  const el=document.getElementById('stamp');
+  if(!last||!last.updated){el.textContent='waiting for data';return}
+  const age=Math.round((Date.now()-Date.parse(last.updated))/1000);
+  el.textContent=`${last.ts_et?esc(last.ts_et)+' ET · ':''}updated ${age<60?age+'s':Math.floor(age/60)+'m'} ago${last.vix!=null?' · VIX '+last.vix:''}`;
+  el.className=age>300?'stale':'';
+}
+setInterval(stamp,5000);
+new ResizeObserver(()=>{if(last)render(last)}).observe(document.getElementById('grid'));
+const timer=setTimeout(()=>{if(!last)document.getElementById('stamp').textContent='no data yet'},10000);
+async function poll(){try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){clearTimeout(timer);render(await r.json())}}catch(e){document.getElementById('stamp').textContent='connection error'}}
+poll();setInterval(poll,20000);
+}
+</script>
+</body></html>
