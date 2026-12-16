@@ -79,7 +79,7 @@ function render(d){
     const ch=h.length>1?h[h.length-1]-h[h.length-2]:0;
     const g=s.greeks||{};
     const gp=[[g.gamma==='POS'?'Γ+':'Γ−',g.gamma==='POS'?C.g:C.r],[g.charm==='SELL'?'C−':'C+',g.charm==='SELL'?C.r:g.charm==='BUY'?C.g:C.grey]];
-    t.innerHTML=`<div class="top"><span class="sym">${esc(s.label||t.dataset.k)}</span><span class="px">${esc(fmt(num(s.price)))}</span><span class="ar" style="color:${ch>0?C.g:ch<0?C.r:C.y}">${ch>0?'▲':ch<0?'▼':'■'}</span><span class="pill" style="background:${actCol(a)}">${esc(a)}</span><span class="pill" style="background:${g.vanna==='TAIL'?C.g:g.vanna==='HEAD'?C.r:C.grey}">${g.vanna==='TAIL'?'VANNA ↓':g.vanna==='HEAD'?'VANNA ↑':'VANNA –'}</span><span class="gk">${gp.map(([l,c])=>`<span class="pill" style="background:${c}">${l}</span>`).join('')}</span></div><svg></svg><div class="ft"><span>${s.iv!=null?'IV '+esc(Math.round(s.iv*100))+'%':''}</span><span>${s.note?esc(s.note):''}</span></div>`;
+    t.innerHTML=`<div class="top"><span class="sym">${esc(s.label||t.dataset.k)}</span><span class="px">${esc(fmt(num(s.price)))}</span><span class="ar" style="color:${ch>0?C.g:ch<0?C.r:C.y}">${ch>0?'▲':ch<0?'▼':'■'}</span><span class="pill" style="background:${actCol(a)}">${esc(a)}</span><span class="pill" style="background:${g.vanna==='TAIL'?C.g:g.vanna==='HEAD'?C.r:C.grey}">${g.vanna==='TAIL'?'V↓':g.vanna==='HEAD'?'V↑':'V–'}</span><span class="gk">${gp.map(([l,c])=>`<span class="pill" style="background:${c}">${l}</span>`).join('')}</span></div><svg></svg><div class="ft"><span>${s.iv!=null?'IV '+esc(Math.round(s.iv*100))+'%':''}</span><span>${s.note?esc(s.note):''}</span></div>`;
     const svg=t.querySelector('svg');svg.innerHTML=chart(s,svg.clientWidth||320);
   });
   stamp();
