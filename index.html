@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PULSE board two</title></head><body>
-<meta name="claude:search" content="A live intraday trading board showing seven tiles for MES, MNQ, NVDA, ANT, CRWV, GOOGL and RBRK futures and stocks. Each tile has the price, an up or down arrow, a coloured call badge (long, short or wait), gamma, vanna and charm badges, and a small chart with the day's range, trigger, target and stop lines. It updates about every minute during US market hours, like a trading desk monitor or scalping dashboard.">
+<meta name="claude:search" content="A live intraday trading board showing eight tiles for MES, MNQ, NVDA, ANT, CRWV, GOOGL, RBRK and ARM futures and stocks. Each tile has the price, an up or down arrow, a coloured call badge (long, short or wait), gamma, vanna and charm badges, and a small chart with the day's range, trigger, target and stop lines. It updates about every minute during US market hours, like a trading desk monitor or scalping dashboard.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;700&family=Geist+Mono:wght@600;700&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>typeof v==='number'&&isFinite(v)?v:null;
 const fmt=v=>v==null?'–':(v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:2}):v.toFixed(2));
 const actCol=a=>/SHORT/.test(a)?C.r:/LONG|HOLD/.test(a)?C.g:C.y;
-const ORDER=['ES','NQ','NVDA','ANT','CRWV','GOOGL','RBRK'];
+const ORDER=['ES','NQ','NVDA','ANT','CRWV','GOOGL','RBRK','ARM'];
 let last=null;
 function chart(s,w){
   const h=170, pad=6, rw=96, cw=w-rw-pad*2;
